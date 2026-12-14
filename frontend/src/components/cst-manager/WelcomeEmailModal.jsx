@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { setWelcomeEmail } from '../../services/handover.service.js';
 import {
-  buildWelcomeEmailTemplate,
   isEmailJsConfigured,
   sendOnboardingWelcomeEmail,
 } from '../../utils/emailjs.util.js';
@@ -13,13 +12,12 @@ const fieldClass =
   'w-full rounded-lg border border-white/15 bg-[#0A0A0A] px-3 py-2.5 text-sm text-white outline-none transition focus:border-[#F25E26]/50 focus:ring-2 focus:ring-[#F25E26]/20';
 
 /**
- * Pending Review → Welcome Email modal (EmailJS-ready).
- * Marks welcomeEmail.sent on the lead even when EmailJS keys are not configured yet.
+ * CST Welcome Email — recipient email + Send.
+ * EmailJS gets to_email, client_name, business_name; CRM marks welcomeEmail.sent.
  */
 export default function WelcomeEmailModal({ open, lead, onClose }) {
   const queryClient = useQueryClient();
   const [toEmail, setToEmail] = useState('');
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -27,12 +25,6 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
     setError('');
     setToEmail(
       String(lead.personalEmail || lead.businessEmail || '').trim()
-    );
-    setMessage(
-      buildWelcomeEmailTemplate({
-        clientName: lead.clientName,
-        businessName: lead.businessName,
-      })
     );
   }, [open, lead]);
 
@@ -52,12 +44,10 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
         throw new Error('Enter a valid recipient email address.');
       }
 
-      // Hybrid EmailJS: CRM owns the full editable body in `message`
       const sendResult = await sendOnboardingWelcomeEmail({
         to_email: email,
         client_name: lead?.clientName?.trim() || '',
         business_name: lead?.businessName?.trim() || '',
-        message: message.trim(),
       });
 
       const updated = await setWelcomeEmail(lead._id, {
@@ -108,7 +98,7 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="welcome-email-title"
-        className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-[#222222] bg-[#111111] shadow-2xl shadow-black/50"
+        className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-[#222222] bg-[#111111] shadow-2xl shadow-black/50"
       >
         <div className="flex items-center justify-between border-b border-[#222222] px-5 py-4">
           <div>
@@ -120,6 +110,7 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
             </h2>
             <p className="mt-0.5 text-xs text-[#A3A3A3]">
               {lead.businessName || 'Client'}
+              {lead.clientName ? ` · ${lead.clientName}` : ''}
               {!isEmailJsConfigured()
                 ? ' · EmailJS keys not set — will mark Sent locally'
                 : ''}
@@ -145,7 +136,7 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
           noValidate
         >
           <label className="block space-y-1.5 text-sm text-[#A3A3A3]">
-            <span className="font-medium text-white">Recipient Email</span>
+            <span className="font-medium text-white">Email</span>
             <input
               type="email"
               required
@@ -154,17 +145,11 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
               className={fieldClass}
               placeholder="client@email.com"
               autoComplete="email"
+              aria-label="Recipient email for welcome message"
             />
-          </label>
-
-          <label className="block space-y-1.5 text-sm text-[#A3A3A3]">
-            <span className="font-medium text-white">Welcome Email Message</span>
-            <textarea
-              rows={8}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              className={`${fieldClass} resize-y`}
-            />
+            <span className="block text-xs text-[#737373]">
+              Welcome email will be sent to this address. Edit if needed.
+            </span>
           </label>
 
           {error ? (
@@ -175,19 +160,11 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
 
           <div className="flex flex-wrap justify-end gap-2 border-t border-[#222222] pt-4">
             <button
-              type="button"
-              onClick={() => onClose?.({ sent: false })}
-              disabled={sendMutation.isPending}
-              className="rounded-xl border border-white/15 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/5 disabled:opacity-60"
-            >
-              Cancel
-            </button>
-            <button
               type="submit"
-              disabled={sendMutation.isPending}
-              className="rounded-xl bg-[#F25E26] px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-[#F25E26]/25 transition hover:bg-[#ff6a33] disabled:opacity-60"
+              disabled={sendMutation.isPending || !toEmail.trim()}
+              className="rounded-xl bg-[#F25E26] px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#F25E26]/25 transition hover:bg-[#ff6a33] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {sendMutation.isPending ? 'Sending…' : 'Send Email'}
+              {sendMutation.isPending ? 'Sending…' : 'Send'}
             </button>
           </div>
         </form>

@@ -634,7 +634,7 @@ export default function HandoverQueuePage() {
         open={Boolean(welcomeLead)}
         lead={welcomeLead}
         onClose={({ sent } = {}) => {
-          if (sent) setMessage('Welcome email marked as Sent');
+          if (sent) setMessage('Welcome email sent');
           setWelcomeLead(null);
         }}
       />
