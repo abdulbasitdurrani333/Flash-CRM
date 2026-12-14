@@ -13,7 +13,7 @@ const fieldClass =
 
 /**
  * CST Welcome Email — recipient email + Send.
- * EmailJS gets to_email, client_name, business_name; CRM marks welcomeEmail.sent.
+ * welcomeEmail.sent is marked ONLY after emailjs.send succeeds.
  */
 export default function WelcomeEmailModal({ open, lead, onClose }) {
   const queryClient = useQueryClient();
@@ -24,7 +24,12 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
     if (!open || !lead) return;
     setError('');
     setToEmail(
-      String(lead.personalEmail || lead.businessEmail || '').trim()
+      String(
+        lead.handover?.welcomeEmail?.toEmail ||
+          lead.personalEmail ||
+          lead.businessEmail ||
+          ''
+      ).trim()
     );
   }, [open, lead]);
 
@@ -44,7 +49,8 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
         throw new Error('Enter a valid recipient email address.');
       }
 
-      const sendResult = await sendOnboardingWelcomeEmail({
+      // Must succeed before CRM marks Sent
+      await sendOnboardingWelcomeEmail({
         to_email: email,
         client_name: lead?.clientName?.trim() || '',
         business_name: lead?.businessName?.trim() || '',
@@ -55,7 +61,7 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
         toEmail: email,
       });
 
-      return { updated, sendResult };
+      return { updated };
     },
     onSuccess: ({ updated }) => {
       queryClient.setQueryData(['handoverQueue'], (old) => {
@@ -86,6 +92,11 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
 
   if (!open || !lead) return null;
 
+  const clientName = String(lead.clientName || '').trim() || 'there';
+  const businessName =
+    String(lead.businessName || '').trim() || 'your business';
+  const alreadySent = Boolean(lead?.handover?.welcomeEmail?.sent);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm sm:p-6">
       <button
@@ -98,7 +109,7 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="welcome-email-title"
-        className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-[#222222] bg-[#111111] shadow-2xl shadow-black/50"
+        className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-[#222222] bg-[#111111] shadow-2xl shadow-black/50"
       >
         <div className="flex items-center justify-between border-b border-[#222222] px-5 py-4">
           <div>
@@ -111,8 +122,9 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
             <p className="mt-0.5 text-xs text-[#A3A3A3]">
               {lead.businessName || 'Client'}
               {lead.clientName ? ` · ${lead.clientName}` : ''}
+              {alreadySent ? ' · Resend' : ''}
               {!isEmailJsConfigured()
-                ? ' · EmailJS keys not set — will mark Sent locally'
+                ? ' · EmailJS keys required to send'
                 : ''}
             </p>
           </div>
@@ -152,8 +164,49 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
             </span>
           </label>
 
+          <div
+            className="overflow-hidden rounded-2xl border border-[#222222] bg-[#0A0A0A]"
+            aria-label="Welcome email preview"
+          >
+            <div className="border-b border-[#222222] bg-[#111111] px-6 py-7 text-center">
+              <img
+                src="/logo.webp"
+                alt="Flash"
+                className="mx-auto h-10 w-auto max-w-[160px] object-contain"
+              />
+            </div>
+            <div className="space-y-3.5 bg-[#111111] px-6 py-6">
+              <p className="font-display text-[22px] font-semibold tracking-tight text-white">
+                Welcome aboard, {clientName}
+              </p>
+              <p className="text-[15px] leading-relaxed text-[#A3A3A3]">
+                We&apos;re excited to partner with{' '}
+                <span className="font-semibold text-white">{businessName}</span>{' '}
+                and help you grow.
+              </p>
+              <p className="text-[15px] leading-relaxed text-[#A3A3A3]">
+                Your Client Success Manager will be in touch shortly with next
+                steps for onboarding. If you have any questions, just reply to
+                this email — we&apos;re here to help.
+              </p>
+              <p className="pt-2 text-[15px] leading-relaxed text-white">
+                Warm regards,
+                <br />
+                <span className="font-semibold text-[#F25E26]">
+                  The Flash Team
+                </span>
+              </p>
+            </div>
+            <div className="border-t border-[#222222] bg-[#111111] px-6 py-3.5 text-center text-[11px] text-[#737373]">
+              Flash Digital CRM · Onboarding welcome
+            </div>
+          </div>
+
           {error ? (
-            <p role="alert" className="text-sm text-[#F25E26]">
+            <p
+              role="alert"
+              className="rounded-xl border border-[#F25E26]/35 bg-[#F25E26]/10 px-3 py-2.5 text-sm text-[#F25E26]"
+            >
               {error}
             </p>
           ) : null}
@@ -161,10 +214,18 @@ export default function WelcomeEmailModal({ open, lead, onClose }) {
           <div className="flex flex-wrap justify-end gap-2 border-t border-[#222222] pt-4">
             <button
               type="submit"
-              disabled={sendMutation.isPending || !toEmail.trim()}
+              disabled={
+                sendMutation.isPending ||
+                !toEmail.trim() ||
+                !isEmailJsConfigured()
+              }
               className="rounded-xl bg-[#F25E26] px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#F25E26]/25 transition hover:bg-[#ff6a33] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {sendMutation.isPending ? 'Sending…' : 'Send'}
+              {sendMutation.isPending
+                ? 'Sending…'
+                : alreadySent
+                  ? 'Resend'
+                  : 'Send'}
             </button>
           </div>
         </form>

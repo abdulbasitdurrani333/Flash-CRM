@@ -86,9 +86,18 @@ function WelcomeEmailCell({ lead, onOpen }) {
   const sent = Boolean(lead?.handover?.welcomeEmail?.sent);
   if (sent) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/35">
-        Sent ✓
-      </span>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/35">
+          Sent ✓
+        </span>
+        <button
+          type="button"
+          onClick={() => onOpen(lead)}
+          className="rounded-lg border border-white/15 bg-zinc-950/60 px-2.5 py-1 text-xs font-semibold text-zinc-300 transition hover:border-[#F25E26]/50 hover:bg-[#F25E26]/10 hover:text-[#F25E26]"
+        >
+          Resend
+        </button>
+      </div>
     );
   }
   return (
@@ -634,7 +643,10 @@ export default function HandoverQueuePage() {
         open={Boolean(welcomeLead)}
         lead={welcomeLead}
         onClose={({ sent } = {}) => {
-          if (sent) setMessage('Welcome email sent');
+          if (sent) {
+            setActionError('');
+            setMessage('Welcome email sent successfully');
+          }
           setWelcomeLead(null);
         }}
       />
