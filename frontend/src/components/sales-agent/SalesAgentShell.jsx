@@ -1,4 +1,4 @@
-import { CalendarCheck, CircleCheckBig, PhoneCall, Users } from 'lucide-react';
+import { CalendarCheck, PhoneCall, Users } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import DepartmentShell from '../department/DepartmentShell.jsx';
 
@@ -11,11 +11,12 @@ const NAV_ITEMS = [
     end: false,
     icon: Users,
   },
-  {
-    to: '/dashboard/sales-agent/closed-sales',
-    label: 'Closed Sales',
-    icon: CircleCheckBig,
-  },
+  // Closed Sales hidden for Sales Agents (Closers / Admin pipeline keep their own views)
+  // {
+  //   to: '/dashboard/sales-agent/closed-sales',
+  //   label: 'Closed Sales',
+  //   icon: CircleCheckBig,
+  // },
 ];
 
 /** Attendance banner + KPI strip only on the Attendance home route. */

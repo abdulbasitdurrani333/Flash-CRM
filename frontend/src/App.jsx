@@ -15,7 +15,6 @@ import PerformancePage from './pages/admin/PerformancePage.jsx';
 import SalesAgentDashboardPage from './pages/SalesAgentDashboard.page.jsx';
 import MyCallbacksPage from './pages/sales-agent/MyCallbacksPage.jsx';
 import MyLeadsPage from './pages/sales-agent/MyLeadsPage.jsx';
-import ClosedSalesPage from './pages/sales-agent/ClosedSalesPage.jsx';
 import LeadCreatePage from './pages/sales-agent/LeadCreatePage.jsx';
 import LeadEditPage from './pages/sales-agent/LeadEditPage.jsx';
 import AssignedLeadsPage from './pages/closer/AssignedLeadsPage.jsx';
@@ -155,13 +154,10 @@ function App() {
           </RoleRoute>
         }
       />
+      {/* Sales Agent Closed Sales — hidden; Closers / Admin keep their own Closed Sales */}
       <Route
         path="/dashboard/sales-agent/closed-sales"
-        element={
-          <RoleRoute allowedRoles={['sales_agent']}>
-            <ClosedSalesPage />
-          </RoleRoute>
-        }
+        element={<Navigate to="/dashboard/sales-agent" replace />}
       />
       <Route
         path="/dashboard/sales-agent/leads/new"
