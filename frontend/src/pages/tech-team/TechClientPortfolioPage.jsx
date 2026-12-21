@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import CstClientComments from '../../components/cst-manager/CstClientComments.jsx';
+import ProductStatusPanel from '../../components/product-status/ProductStatusPanel.jsx';
 import OpsStatusBadges from '../../components/ops/OpsStatusBadges.jsx';
 import LivePortfolioSection, {
   mapKeywordsFromLead,
@@ -254,6 +255,10 @@ export default function TechClientPortfolioPage() {
                 );
               })}
             </div>
+
+            {detailTab === 'product_status' ? (
+              <ProductStatusPanel lead={lead} />
+            ) : null}
 
             {detailTab === 'comments' ? (
               <CstClientComments lead={lead} onLeadUpdated={onLeadUpdated} />

@@ -162,7 +162,7 @@ export const getHandoverQueue = asyncHandler(async (req, res) => {
     ...CST_ACTIVE_CLIENT_CLAUSE,
   })
     .select(
-      'stage status clientName businessName personalPhone businessPhone businessEmail personalEmail yelpLink websiteLink gmbLink serviceAreas servicesOffered niche locationAddress leadSource salesAmount paymentOffered paymentReceived paymentPending payment savedCards handover closedAt closedBy agentId closerId notes createdAt updatedAt'
+      'stage status clientName businessName personalPhone businessPhone businessEmail personalEmail yelpLink websiteLink gmbLink serviceAreas servicesOffered servicesOfferedActive servicesOfferedStatus servicesOfferedStatusUpdatedAt niche locationAddress leadSource salesAmount paymentOffered paymentReceived paymentPending payment savedCards handover closedAt closedBy agentId closerId notes createdAt updatedAt'
     )
     .populate('agentId', 'fullName username role')
     .populate('closerId', 'fullName username role')
@@ -1918,6 +1918,16 @@ export const addClientUpsell = asyncHandler(async (req, res) => {
  *     assigned Tech specialist so they see it live on Assigned Projects.
  */
 export const setClientSoldServiceActive = asyncHandler(async (req, res) => {
+  // Strict: only CST Manager can change a service's active/inactive status.
+  // Tech Head and any downstream department view this read-only.
+  if (req.user?.role !== 'cst_manager') {
+    throw new ApiError(
+      403,
+      'Only CST Manager can change a service status. Tech Head and ' +
+        'assigned departments see it read-only.'
+    );
+  }
+
   const { entryId } = req.params;
   const raw = req.body?.active;
   const active =
@@ -3254,7 +3264,7 @@ export const getTechPipeline = asyncHandler(async (req, res) => {
     ],
   })
     .select(
-      'stage status clientName businessName personalPhone businessPhone businessEmail personalEmail yelpLink websiteLink gmbLink serviceAreas servicesOffered niche locationAddress leadSource paymentOffered paymentReceived paymentPending payment handover closedAt closedBy agentId closerId notes createdAt updatedAt'
+      'stage status clientName businessName personalPhone businessPhone businessEmail personalEmail yelpLink websiteLink gmbLink serviceAreas servicesOffered servicesOfferedActive servicesOfferedStatus servicesOfferedStatusUpdatedAt niche locationAddress leadSource paymentOffered paymentReceived paymentPending payment handover closedAt closedBy agentId closerId notes createdAt updatedAt'
     )
     .populate('agentId', 'fullName username role')
     .populate('closerId', 'fullName username role')
@@ -3320,7 +3330,7 @@ const CST_CLIENT_ACTIVE_BOARD_CLAUSE = {
 };
 
 const CST_CLIENT_SELECT =
-  'stage status clientName businessName personalPhone businessPhone businessEmail personalEmail yelpLink websiteLink gmbLink serviceAreas servicesOffered niche locationAddress leadSource salesAmount paymentOffered paymentReceived paymentPending payment savedCards handover closedAt closedBy agentId closerId notes createdAt updatedAt';
+  'stage status clientName businessName personalPhone businessPhone businessEmail personalEmail yelpLink websiteLink gmbLink serviceAreas servicesOffered servicesOfferedActive servicesOfferedStatus servicesOfferedStatusUpdatedAt niche locationAddress leadSource salesAmount paymentOffered paymentReceived paymentPending payment savedCards handover closedAt closedBy agentId closerId notes createdAt updatedAt';
 
 /**
  * GET /handover/cst-clients — CST Client board (Active / Non-Active).
@@ -3613,7 +3623,7 @@ export const assignHandover = asyncHandler(async (req, res) => {
 });
 
 const MY_PROJECTS_SELECT =
-  'businessName serviceAreas clientServices websiteLink servicesOffered socialLinks gmbLink handover.onboardingNotes handover.cstStatus handover.techStatus handover.clientOpsStatus handover.clientStatus handover.isPriority handover.priorityAssignedAt handover.developedWebsiteUrl handover.gmbOpsStatus handover.websiteSeoOpsStatus handover.projectNumber handover.assignedAt handover.completedAt handover.assignedTechId handover.assignedTechIds handover.upsellLedger handover.upscale handover.upscaleNotes handover.comments handover.portfolioKeywords handover.monthlyReports handover.techTaskNotes handover.creativeRequests handover.internTasks handover.keywordsRankedConfirmation handover.developerHandoffs createdAt updatedAt';
+  'businessName serviceAreas clientServices websiteLink servicesOffered servicesOfferedActive servicesOfferedStatus servicesOfferedStatusUpdatedAt socialLinks gmbLink handover.onboardingNotes handover.cstStatus handover.techStatus handover.clientOpsStatus handover.clientStatus handover.isPriority handover.priorityAssignedAt handover.developedWebsiteUrl handover.gmbOpsStatus handover.websiteSeoOpsStatus handover.projectNumber handover.assignedAt handover.completedAt handover.assignedTechId handover.assignedTechIds handover.upsellLedger handover.upscale handover.upscaleNotes handover.comments handover.portfolioKeywords handover.monthlyReports handover.techTaskNotes handover.creativeRequests handover.internTasks handover.keywordsRankedConfirmation handover.developerHandoffs createdAt updatedAt';
 
 const normalizeDevelopedWebsiteUrl = (raw) => {
   const trimmed = String(raw || '').trim();

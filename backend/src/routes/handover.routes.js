@@ -221,9 +221,11 @@ router.post(
   addClientUpsell
 );
 
+// Strict CST-only: Tech Head / Tech Team / specialists are view-only on
+// service status. The handler also checks role as a defense-in-depth 403.
 router.patch(
   '/:id/sold-services/:entryId/active',
-  restrictTo('cst_manager', 'super_admin'),
+  restrictTo('cst_manager'),
   setClientSoldServiceActive
 );
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import useAuth from '../../hooks/useAuth.hook.js';
 import { setClientSoldServiceActive } from '../../services/handover.service.js';
 import {
   formatMoneyAmount,
@@ -94,6 +95,11 @@ export default function CstSoldServicesPanel({
   readOnly = false,
   onLeadUpdated,
 }) {
+  const { user } = useAuth();
+  // Strict: only the CST Manager role may toggle status. Super Admin,
+  // Admin / Auditor, Tech Head and Tech Team see the controls disabled;
+  // the backend also enforces this with a 403.
+  const canToggle = !readOnly && user?.role === 'cst_manager';
   const items = useMemo(() => buildSoldItems(lead), [lead]);
   const [savingId, setSavingId] = useState(null);
   const [error, setError] = useState('');
@@ -131,6 +137,12 @@ export default function CstSoldServicesPanel({
           Everything sold to this client so far — base services and every
           upsell added. Toggle whether each one is still active.
         </p>
+        {!canToggle ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-zinc-600 bg-zinc-800/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" aria-hidden />
+            View only — only CST Manager can change service status
+          </p>
+        ) : null}
       </div>
 
       {error ? (
@@ -217,7 +229,7 @@ export default function CstSoldServicesPanel({
                   ].map((opt) => {
                     const active = item.active === opt.v;
                     const disabled =
-                      readOnly ||
+                      !canToggle ||
                       !item.canToggle ||
                       (isSaving && active !== opt.v);
                     return (

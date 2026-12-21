@@ -318,7 +318,7 @@ export const getTechHeadQueue = asyncHandler(async (req, res) => {
     ],
   })
     .select(
-      'businessName serviceAreas clientServices websiteLink servicesOffered socialLinks gmbLink handover.onboardedAt handover.onboardingNotes handover.projectNumber handover.upscale handover.upscaleNotes handover.upsellLedger handover.serviceScope handover.cstStatus handover.techStatus handover.clientOpsStatus handover.clientStatus handover.isPriority handover.priorityAssignedAt handover.gmbOpsStatus handover.websiteSeoOpsStatus createdAt updatedAt'
+      'businessName serviceAreas clientServices websiteLink servicesOffered servicesOfferedActive servicesOfferedStatus servicesOfferedStatusUpdatedAt socialLinks gmbLink handover.onboardedAt handover.onboardingNotes handover.projectNumber handover.upscale handover.upscaleNotes handover.upsellLedger handover.serviceScope handover.cstStatus handover.techStatus handover.clientOpsStatus handover.clientStatus handover.isPriority handover.priorityAssignedAt handover.gmbOpsStatus handover.websiteSeoOpsStatus createdAt updatedAt'
     )
     .sort({ 'handover.onboardedAt': 1, updatedAt: 1 });
 
@@ -344,7 +344,7 @@ export const getTechHeadAssigned = asyncHandler(async (req, res) => {
     $and: [ASSIGNED_SPECIALIST_CLAUSE],
   })
     .select(
-      'businessName serviceAreas clientServices websiteLink servicesOffered socialLinks gmbLink handover createdAt updatedAt'
+      'businessName serviceAreas clientServices websiteLink servicesOffered servicesOfferedActive servicesOfferedStatus servicesOfferedStatusUpdatedAt socialLinks gmbLink handover createdAt updatedAt'
     )
     .populate('handover.assignedTechId', 'fullName username jd')
     .populate('handover.assignedTechIds', 'fullName username jd')
@@ -386,7 +386,7 @@ export const getTechHeadCompleted = asyncHandler(async (req, res) => {
     ],
   })
     .select(
-      'businessName serviceAreas clientServices websiteLink servicesOffered socialLinks gmbLink handover createdAt updatedAt'
+      'businessName serviceAreas clientServices websiteLink servicesOffered servicesOfferedActive servicesOfferedStatus servicesOfferedStatusUpdatedAt socialLinks gmbLink handover createdAt updatedAt'
     )
     .populate('handover.assignedTechId', 'fullName username jd')
     .populate('handover.assignedTechIds', 'fullName username jd')
@@ -845,7 +845,7 @@ export const getTechHeadPriority = asyncHandler(async (req, res) => {
     'handover.techStatus': { $ne: 'completed' },
   })
     .select(
-      'businessName serviceAreas clientServices websiteLink servicesOffered socialLinks gmbLink handover createdAt updatedAt'
+      'businessName serviceAreas clientServices websiteLink servicesOffered servicesOfferedActive servicesOfferedStatus servicesOfferedStatusUpdatedAt socialLinks gmbLink handover createdAt updatedAt'
     )
     .populate('handover.assignedTechId', 'fullName username jd')
     .populate('handover.assignedTechIds', 'fullName username jd')
@@ -994,7 +994,7 @@ export const getTechHeadClient = asyncHandler(async (req, res) => {
     ...TECH_CST_ACTIVE_CLAUSE,
   })
     .select(
-      'businessName serviceAreas clientServices websiteLink servicesOffered socialLinks gmbLink handover createdAt updatedAt'
+      'businessName serviceAreas clientServices websiteLink servicesOffered servicesOfferedActive servicesOfferedStatus servicesOfferedStatusUpdatedAt socialLinks gmbLink handover createdAt updatedAt'
     )
     .populate('handover.assignedTechId', 'fullName username jd')
     .populate('handover.assignedTechIds', 'fullName username jd')

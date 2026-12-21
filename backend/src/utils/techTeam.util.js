@@ -324,11 +324,19 @@ export const toTechSafeClient = (lead) => {
     ? obj.handover.upsellLedger
     : [];
   for (const row of ledger) {
+    const resolvedStatus =
+      row.status === 'inactive' || row.active === false
+        ? 'inactive'
+        : 'active';
     upsells.push({
       entryId: row.entryId,
       title: row.title || null,
       service: row.service || null,
       serviceOther: row.serviceOther || null,
+      /** Read-only Sold Services status surfaced to Tech Head / specialists. */
+      status: resolvedStatus,
+      active: resolvedStatus === 'active',
+      statusUpdatedAt: row.statusUpdatedAt || null,
       // intentionally omit notes / amount / paymentMethod / card fields
     });
   }
@@ -340,6 +348,9 @@ export const toTechSafeClient = (lead) => {
       title: upscale.itemName || 'Handover Upsell',
       service: null,
       serviceOther: null,
+      status: 'active',
+      active: true,
+      statusUpdatedAt: null,
     });
   }
 
@@ -392,6 +403,15 @@ export const toTechSafeClient = (lead) => {
     clientServices: obj.clientServices || null,
     websiteLink: obj.websiteLink || null,
     servicesOffered: obj.servicesOffered || null,
+    /**
+     * Read-only "Sold Services" status for the base services — set by CST.
+     * Tech Head / assigned departments see this but cannot change it.
+     */
+    servicesOfferedStatus:
+      obj.servicesOfferedStatus ||
+      (obj.servicesOfferedActive === false ? 'inactive' : 'active'),
+    servicesOfferedActive: obj.servicesOfferedActive !== false,
+    servicesOfferedStatusUpdatedAt: obj.servicesOfferedStatusUpdatedAt || null,
     socialLinks: obj.socialLinks || null,
     /** Convenience top-level mirror of handover.projectNumber (#1, #2, …). */
     projectNumber,

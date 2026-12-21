@@ -72,18 +72,21 @@ export const getWorkspaceMeta = (workspaceJd) =>
   };
 
 export const getClientTabsForJd = (workspaceJd) => {
+  const productStatusTab = { id: 'product_status', label: 'Product Status' };
   if (workspaceJd === 'SEO Expert') {
     return [
       { id: 'portfolio', label: 'Work & Reports' },
+      productStatusTab,
       { id: 'comments', label: 'Comments' },
     ];
   }
   if (workspaceJd === 'Developer') {
-    return [{ id: 'comments', label: 'Comments' }];
+    return [productStatusTab, { id: 'comments', label: 'Comments' }];
   }
   const meta = getWorkspaceMeta(workspaceJd);
   return [
     { id: 'workspace', label: meta.primaryLabel },
+    productStatusTab,
     { id: 'comments', label: 'Comments' },
   ];
 };

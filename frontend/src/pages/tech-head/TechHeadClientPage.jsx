@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import CstClientComments from '../../components/cst-manager/CstClientComments.jsx';
+import ProductStatusPanel from '../../components/product-status/ProductStatusPanel.jsx';
 import LivePortfolioSection, {
   mapKeywordsFromLead,
 } from '../../components/portfolio/LivePortfolioSection.jsx';
@@ -26,7 +27,12 @@ export default function TechHeadClientPage() {
   const queryClient = useQueryClient();
   const [keywords, setKeywords] = useState([]);
   const tabParam = searchParams.get('tab');
-  const detailTab = tabParam === 'comments' ? 'comments' : 'work';
+  const detailTab =
+    tabParam === 'comments'
+      ? 'comments'
+      : tabParam === 'product-status'
+        ? 'product-status'
+        : 'work';
   const backNav = resolveTechHeadBackNav(searchParams.get('from'));
 
   const {
@@ -52,6 +58,8 @@ export default function TechHeadClientPage() {
       (prev) => {
         const nextParams = new URLSearchParams(prev);
         if (next === 'comments') nextParams.set('tab', 'comments');
+        else if (next === 'product-status')
+          nextParams.set('tab', 'product-status');
         else nextParams.delete('tab');
         return nextParams;
       },
@@ -142,6 +150,19 @@ export default function TechHeadClientPage() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={detailTab === 'product-status'}
+                onClick={() => selectTab('product-status')}
+                className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
+                  detailTab === 'product-status'
+                    ? 'bg-[#F25E26]/15 text-[#F25E26] ring-1 ring-[#F25E26]/40'
+                    : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200'
+                }`}
+              >
+                Product Status
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={detailTab === 'comments'}
                 onClick={() => selectTab('comments')}
                 className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
@@ -154,7 +175,9 @@ export default function TechHeadClientPage() {
               </button>
             </div>
 
-            {detailTab === 'comments' ? (
+            {detailTab === 'product-status' ? (
+              <ProductStatusPanel lead={lead} />
+            ) : detailTab === 'comments' ? (
               <CstClientComments lead={lead} onLeadUpdated={onLeadUpdated} />
             ) : (
               <>
