@@ -945,6 +945,7 @@ const normalizeUpsellRow = (row, index) => {
     createdAt,
     paidAt,
     paymentEvents,
+    active: row.active === false ? false : true,
   };
 };
 
@@ -1861,6 +1862,7 @@ export const addClientUpsell = asyncHandler(async (req, res) => {
       selectedCardId,
       paymentReference: paymentReference || null,
       notes: notes || null,
+      active: true,
     },
     0
   );
@@ -1892,6 +1894,54 @@ export const addClientUpsell = asyncHandler(async (req, res) => {
   res
     .status(200)
     .json(new ApiResponse(200, { lead: updated }, 'Upsell added'));
+});
+
+/**
+ * CST — toggle the "Sold Ones" active flag on a single sold service.
+ * entryId "base" updates the lead's servicesOffered active flag,
+ * any other entryId updates a row in handover.upsellLedger.
+ */
+export const setClientSoldServiceActive = asyncHandler(async (req, res) => {
+  const { entryId } = req.params;
+  const raw = req.body?.active;
+  const active =
+    raw === true || raw === 'true'
+      ? true
+      : raw === false || raw === 'false'
+        ? false
+        : null;
+  if (active === null) {
+    throw new ApiError(400, 'active must be true or false');
+  }
+
+  const lead = await Lead.findOne({
+    _id: req.params.id,
+    stage: 'closed_sale',
+    'handover.cstStatus': { $in: CST_PIPELINE_STATUSES },
+  });
+  if (!lead) {
+    throw new ApiError(404, 'Client not found in CST handover pipeline');
+  }
+
+  if (String(entryId) === 'base') {
+    lead.servicesOfferedActive = active;
+  } else {
+    const rows = Array.isArray(lead.handover?.upsellLedger)
+      ? lead.handover.upsellLedger
+      : [];
+    const row = rows.find((r) => String(r.entryId) === String(entryId));
+    if (!row) {
+      throw new ApiError(404, 'Sold service not found');
+    }
+    row.active = active;
+    lead.markModified('handover.upsellLedger');
+  }
+
+  await lead.save();
+  const updated = await populateCstLead(Lead.findById(lead._id));
+  res
+    .status(200)
+    .json(new ApiResponse(200, { lead: updated }, 'Sold service updated'));
 });
 
 /**

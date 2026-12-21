@@ -21,6 +21,7 @@ import {
   setServiceScope,
   saveClientPortfolio,
   addClientUpsell,
+  setClientSoldServiceActive,
   updateClientBalances,
   updateClientSignedDocument,
   serveClientSignedDocument,
@@ -218,6 +219,12 @@ router.post(
   '/:id/upsell',
   restrictTo('cst_manager'),
   addClientUpsell
+);
+
+router.patch(
+  '/:id/sold-services/:entryId/active',
+  restrictTo('cst_manager', 'super_admin'),
+  setClientSoldServiceActive
 );
 
 router.post(

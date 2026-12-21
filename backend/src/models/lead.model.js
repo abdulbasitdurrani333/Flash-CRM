@@ -89,6 +89,14 @@ const leadSchema = new mongoose.Schema(
       trim: true,
     },
     /**
+     * "Sold Ones" active flag for the base services offered at close.
+     * CST can mark the base service still-active or no longer active.
+     */
+    servicesOfferedActive: {
+      type: Boolean,
+      default: true,
+    },
+    /**
      * Multi-month contract on the base deal.
      * When enabled, servicesOffered is labeled e.g. "SEO Contract (3 Months)"
      * and CST retention is deferred by contractMonths (not +30 days).
@@ -677,6 +685,14 @@ const leadSchema = new mongoose.Schema(
                   },
                 ],
                 default: undefined,
+              },
+              /**
+               * "Sold Ones" active flag — CST toggles whether this sold
+               * service is still active for the client.
+               */
+              active: {
+                type: Boolean,
+                default: true,
               },
             },
           ],

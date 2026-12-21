@@ -145,6 +145,18 @@ export const addClientUpsell = async (leadId, payload) => {
   return response.data.data.lead;
 };
 
+/**
+ * CST Client Detail — toggle active flag on a sold service.
+ * Pass entryId = "base" for the lead's base servicesOffered.
+ */
+export const setClientSoldServiceActive = async (leadId, entryId, active) => {
+  const response = await api.patch(
+    `/handover/${leadId}/sold-services/${encodeURIComponent(entryId)}/active`,
+    { active: Boolean(active) }
+  );
+  return response.data.data.lead;
+};
+
 /** CST / Tech — post a shared client comment with optional mentions + files. */
 export const addClientComment = async (leadId, { body, mentionIds, files }) => {
   const formData = new FormData();
