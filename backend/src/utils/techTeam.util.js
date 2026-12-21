@@ -367,6 +367,18 @@ export const toTechSafeClient = (lead) => {
       }))
     : undefined;
 
+  const gbpKeywords = Array.isArray(obj.handover?.gbpKeywords)
+    ? obj.handover.gbpKeywords.map((row) => ({
+        keywordId: row.keywordId,
+        text: row.text,
+        position: row.position ?? null,
+        note: row.note ?? null,
+        at: row.at ?? null,
+        updatedBy: row.updatedBy ?? null,
+        updatedByName: row.updatedByName ?? null,
+      }))
+    : undefined;
+
   const reports = Array.isArray(obj.handover?.monthlyReports)
     ? obj.handover.monthlyReports.map((row) => ({
         reportId: row.reportId,
@@ -447,6 +459,7 @@ export const toTechSafeClient = (lead) => {
         : [],
       comments: obj.handover?.comments,
       portfolioKeywords: keywords,
+      gbpKeywords,
       monthlyReports: reports,
       changeRequests: obj.handover?.changeRequests,
       techTaskNotes: Array.isArray(obj.handover?.techTaskNotes)

@@ -5,6 +5,7 @@ import CstClientComments from '../../components/cst-manager/CstClientComments.js
 import ProductStatusPanel from '../../components/product-status/ProductStatusPanel.jsx';
 import OpsStatusBadges from '../../components/ops/OpsStatusBadges.jsx';
 import LivePortfolioSection, {
+  mapGbpKeywordsFromLead,
   mapKeywordsFromLead,
 } from '../../components/portfolio/LivePortfolioSection.jsx';
 import DevelopedWebsiteUrlField from '../../components/tech/DevelopedWebsiteUrlField.component.jsx';
@@ -57,6 +58,7 @@ export default function TechClientPortfolioPage() {
     resolveClientTab(workspaceJd, searchParams.get('tab'))
   );
   const [keywords, setKeywords] = useState([]);
+  const [gbpKeywords, setGbpKeywords] = useState([]);
 
   const {
     data: lead,
@@ -79,6 +81,7 @@ export default function TechClientPortfolioPage() {
   useEffect(() => {
     if (!lead) return;
     setKeywords(mapKeywordsFromLead(lead));
+    setGbpKeywords(mapGbpKeywordsFromLead(lead));
   }, [lead]);
 
   const selectDetailTab = (next) => {
@@ -103,6 +106,7 @@ export default function TechClientPortfolioPage() {
     queryClient.invalidateQueries({ queryKey: ['commentNotifications'] });
     if (updated) {
       setKeywords(mapKeywordsFromLead(updated));
+      setGbpKeywords(mapGbpKeywordsFromLead(updated));
     }
   };
 
@@ -270,6 +274,8 @@ export default function TechClientPortfolioPage() {
                 leadId={id}
                 keywords={keywords}
                 setKeywords={setKeywords}
+                gbpKeywords={gbpKeywords}
+                setGbpKeywords={setGbpKeywords}
                 reports={
                   Array.isArray(lead.handover?.monthlyReports)
                     ? lead.handover.monthlyReports

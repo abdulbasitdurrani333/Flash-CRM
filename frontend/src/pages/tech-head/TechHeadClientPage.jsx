@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import CstClientComments from '../../components/cst-manager/CstClientComments.jsx';
 import ProductStatusPanel from '../../components/product-status/ProductStatusPanel.jsx';
 import LivePortfolioSection, {
+  mapGbpKeywordsFromLead,
   mapKeywordsFromLead,
 } from '../../components/portfolio/LivePortfolioSection.jsx';
 import OpsStatusBadges from '../../components/ops/OpsStatusBadges.jsx';
@@ -26,6 +27,7 @@ export default function TechHeadClientPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const [keywords, setKeywords] = useState([]);
+  const [gbpKeywords, setGbpKeywords] = useState([]);
   const tabParam = searchParams.get('tab');
   const detailTab =
     tabParam === 'comments'
@@ -51,6 +53,7 @@ export default function TechHeadClientPage() {
   useEffect(() => {
     if (!lead) return;
     setKeywords(mapKeywordsFromLead(lead));
+    setGbpKeywords(mapGbpKeywordsFromLead(lead));
   }, [lead]);
 
   const selectTab = (next) => {
@@ -71,6 +74,7 @@ export default function TechHeadClientPage() {
     if (updated) {
       queryClient.setQueryData(['techHeadClient', id], updated);
       setKeywords(mapKeywordsFromLead(updated));
+      setGbpKeywords(mapGbpKeywordsFromLead(updated));
     }
     queryClient.invalidateQueries({ queryKey: ['techHeadClient', id] });
     queryClient.invalidateQueries({ queryKey: ['commentNotifications'] });
@@ -196,6 +200,8 @@ export default function TechHeadClientPage() {
                   leadId={lead._id}
                   keywords={keywords}
                   setKeywords={setKeywords}
+                  gbpKeywords={gbpKeywords}
+                  setGbpKeywords={setGbpKeywords}
                   reports={
                     Array.isArray(lead.handover?.monthlyReports)
                       ? lead.handover.monthlyReports
