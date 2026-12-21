@@ -13,40 +13,7 @@ import {
 import {
   formatMoneyAmount,
   formatPaymentSummary,
-  getUnifiedUpsellLedger,
 } from '../../utils/formatPayment.util.js';
-
-const UPSELL_SERVICE_LABELS = {
-  seo: 'SEO',
-  web: 'Web',
-  citation_pages: 'Citation Pages',
-  other: 'Other',
-};
-
-/**
- * "Services Offered" aggregate — base servicesOffered + every upsell title,
- * so the display stays in sync as Sold Ones / Upsells change.
- */
-const buildServicesOfferedSummary = (lead) => {
-  const parts = [];
-  const base = String(lead?.servicesOffered || '').trim();
-  if (base) parts.push(base);
-  const ledger = getUnifiedUpsellLedger(lead);
-  const lowered = new Set(parts.map((p) => p.toLowerCase()));
-  for (const row of ledger) {
-    const label =
-      row?.title ||
-      UPSELL_SERVICE_LABELS[row?.service] ||
-      (row?.service === 'other' ? row?.serviceOther : '') ||
-      '';
-    const clean = String(label).trim();
-    if (!clean) continue;
-    if (lowered.has(clean.toLowerCase())) continue;
-    parts.push(clean);
-    lowered.add(clean.toLowerCase());
-  }
-  return parts.join(', ');
-};
 
 const UPSELL_PAY_LABEL = {
   old_card: 'Old Card',
@@ -168,47 +135,6 @@ function Field({ label, children }) {
   );
 }
 
-const inputClass =
-  'w-full rounded-lg border border-zinc-700 bg-zinc-950/60 px-3 py-2 text-sm text-white outline-none transition focus:border-[#F25E26]/50 focus:ring-2 focus:ring-[#F25E26]/20';
-
-function EditableField({
-  label,
-  value,
-  onChange,
-  required = false,
-  type = 'text',
-  placeholder,
-  textarea = false,
-  rows = 2,
-  colSpan,
-}) {
-  return (
-    <div className={colSpan || ''}>
-      <p className={labelClass}>
-        {label}
-        {required ? <span className="ml-1 text-[#F25E26]">*</span> : null}
-      </p>
-      {textarea ? (
-        <textarea
-          rows={rows}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          className={`${inputClass} resize-y`}
-        />
-      ) : (
-        <input
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          className={inputClass}
-        />
-      )}
-    </div>
-  );
-}
-
 /**
  * @param {{ lead: object, formatPktFull?: (iso: string) => string, onLeadUpdated?: (lead: object) => void }} props
  */
@@ -241,61 +167,6 @@ export default function ClientContextRecord({
   );
   const [payMsg, setPayMsg] = useState('');
   const [payErr, setPayErr] = useState('');
-
-  // Unified "Save Client Context" drafts — Business & Contact + Notes.
-  const toDraft = (v) => (v == null ? '' : String(v));
-  const [contextDraft, setContextDraft] = useState(() => ({
-    businessName: toDraft(lead?.businessName),
-    clientName: toDraft(lead?.clientName),
-    personalPhone: toDraft(lead?.personalPhone),
-    businessPhone: toDraft(lead?.businessPhone),
-    personalEmail: toDraft(lead?.personalEmail),
-    businessEmail: toDraft(lead?.businessEmail),
-    websiteLink: toDraft(lead?.websiteLink),
-    gmbLink: toDraft(lead?.gmbLink),
-    serviceAreas: toDraft(lead?.serviceAreas),
-    servicesOffered: toDraft(lead?.servicesOffered),
-    notes: toDraft(lead?.notes),
-  }));
-  const [contextMsg, setContextMsg] = useState('');
-  const [contextErr, setContextErr] = useState('');
-
-  useEffect(() => {
-    setContextDraft({
-      businessName: toDraft(lead?.businessName),
-      clientName: toDraft(lead?.clientName),
-      personalPhone: toDraft(lead?.personalPhone),
-      businessPhone: toDraft(lead?.businessPhone),
-      personalEmail: toDraft(lead?.personalEmail),
-      businessEmail: toDraft(lead?.businessEmail),
-      websiteLink: toDraft(lead?.websiteLink),
-      gmbLink: toDraft(lead?.gmbLink),
-      serviceAreas: toDraft(lead?.serviceAreas),
-      servicesOffered: toDraft(lead?.servicesOffered),
-      notes: toDraft(lead?.notes),
-    });
-    setContextMsg('');
-    setContextErr('');
-  }, [
-    lead?._id,
-    lead?.businessName,
-    lead?.clientName,
-    lead?.personalPhone,
-    lead?.businessPhone,
-    lead?.personalEmail,
-    lead?.businessEmail,
-    lead?.websiteLink,
-    lead?.gmbLink,
-    lead?.serviceAreas,
-    lead?.servicesOffered,
-    lead?.notes,
-  ]);
-
-  const setContextField = (key, value) => {
-    setContextErr('');
-    setContextMsg('');
-    setContextDraft((prev) => ({ ...prev, [key]: value }));
-  };
 
   const receivedLive =
     String(receivedDraft).trim() === ''
@@ -345,62 +216,6 @@ export default function ClientContextRecord({
       );
     },
   });
-
-  const contextMutation = useMutation({
-    mutationFn: (payload) =>
-      saveClientPortfolio(lead._id, { profileContext: payload }),
-    onSuccess: (updated) => {
-      setContextErr('');
-      setContextMsg('Client Context saved.');
-      onLeadUpdated?.(updated);
-    },
-    onError: (err) => {
-      setContextMsg('');
-      setContextErr(
-        err?.response?.data?.message || 'Failed to save Client Context.'
-      );
-    },
-  });
-
-  const saveClientContext = () => {
-    setContextMsg('');
-    const bn = contextDraft.businessName.trim();
-    if (!bn) {
-      setContextErr('Business Name is required.');
-      return;
-    }
-    const phoneP = contextDraft.personalPhone.trim();
-    const phoneB = contextDraft.businessPhone.trim();
-    if (!phoneP && !phoneB) {
-      setContextErr(
-        'At least one of Personal Phone or Business Phone is required.'
-      );
-      return;
-    }
-    const servicesOffered = contextDraft.servicesOffered.trim();
-    if (!servicesOffered) {
-      setContextErr('Services Offered is required.');
-      return;
-    }
-    const strOrNull = (v) => {
-      const s = String(v ?? '').trim();
-      return s === '' ? null : s;
-    };
-    contextMutation.mutate({
-      businessName: bn,
-      clientName: strOrNull(contextDraft.clientName),
-      personalPhone: strOrNull(contextDraft.personalPhone),
-      businessPhone: strOrNull(contextDraft.businessPhone),
-      personalEmail: strOrNull(contextDraft.personalEmail),
-      businessEmail: strOrNull(contextDraft.businessEmail),
-      websiteLink: strOrNull(contextDraft.websiteLink),
-      gmbLink: strOrNull(contextDraft.gmbLink),
-      serviceAreas: strOrNull(contextDraft.serviceAreas),
-      servicesOffered,
-      notes: strOrNull(contextDraft.notes),
-      socialLinks: strOrNull(socialLinksDraft),
-    });
-  };
 
   const paymentMutation = useMutation({
     mutationFn: (paymentReceived) =>
@@ -511,104 +326,50 @@ export default function ClientContextRecord({
       <div className="mt-5 space-y-3">
         <p className={sectionTitleClass}>Business &amp; Contact</p>
         <div className={gridClass}>
-          {readOnly ? (
-            <>
-              <Field label="Business Name">
-                {displayOrDash(lead?.businessName)}
-              </Field>
-              <Field label="Client Name">
-                {displayOrDash(lead?.clientName)}
-              </Field>
-              <Field label="Personal Phone">
-                {displayOrDash(lead?.personalPhone)}
-              </Field>
-              <Field label="Business Phone">
-                {displayOrDash(lead?.businessPhone)}
-              </Field>
-              <Field label="Personal Email">
-                {displayOrDash(lead?.personalEmail)}
-              </Field>
-              <Field label="Business Email">
-                {displayOrDash(lead?.businessEmail)}
-              </Field>
-              <Field label="Website Link">
-                {lead?.websiteLink?.trim() ? (
-                  <a
-                    href={lead.websiteLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[#F25E26] hover:underline"
-                  >
-                    {lead.websiteLink}
-                  </a>
-                ) : (
-                  '—'
-                )}
-              </Field>
-              <Field label="GMB Link">
-                {lead?.gmbLink?.trim() ? (
-                  <a
-                    href={lead.gmbLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[#F25E26] hover:underline"
-                  >
-                    {lead.gmbLink}
-                  </a>
-                ) : (
-                  '—'
-                )}
-              </Field>
-            </>
-          ) : (
-            <>
-              <EditableField
-                label="Business Name"
-                required
-                value={contextDraft.businessName}
-                onChange={(v) => setContextField('businessName', v)}
-              />
-              <EditableField
-                label="Client Name"
-                value={contextDraft.clientName}
-                onChange={(v) => setContextField('clientName', v)}
-              />
-              <EditableField
-                label="Personal Phone"
-                value={contextDraft.personalPhone}
-                onChange={(v) => setContextField('personalPhone', v)}
-              />
-              <EditableField
-                label="Business Phone"
-                value={contextDraft.businessPhone}
-                onChange={(v) => setContextField('businessPhone', v)}
-              />
-              <EditableField
-                label="Personal Email"
-                type="email"
-                value={contextDraft.personalEmail}
-                onChange={(v) => setContextField('personalEmail', v)}
-              />
-              <EditableField
-                label="Business Email"
-                type="email"
-                value={contextDraft.businessEmail}
-                onChange={(v) => setContextField('businessEmail', v)}
-              />
-              <EditableField
-                label="Website Link"
-                value={contextDraft.websiteLink}
-                onChange={(v) => setContextField('websiteLink', v)}
-                placeholder="https://"
-              />
-              <EditableField
-                label="GMB Link"
-                value={contextDraft.gmbLink}
-                onChange={(v) => setContextField('gmbLink', v)}
-                placeholder="https://"
-              />
-            </>
-          )}
+          <Field label="Business Name">
+            {displayOrDash(lead?.businessName)}
+          </Field>
+          <Field label="Client Name">{displayOrDash(lead?.clientName)}</Field>
+          <Field label="Personal Phone">
+            {displayOrDash(lead?.personalPhone)}
+          </Field>
+          <Field label="Business Phone">
+            {displayOrDash(lead?.businessPhone)}
+          </Field>
+          <Field label="Personal Email">
+            {displayOrDash(lead?.personalEmail)}
+          </Field>
+          <Field label="Business Email">
+            {displayOrDash(lead?.businessEmail)}
+          </Field>
+          <Field label="Website Link">
+            {lead?.websiteLink?.trim() ? (
+              <a
+                href={lead.websiteLink}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[#F25E26] hover:underline"
+              >
+                {lead.websiteLink}
+              </a>
+            ) : (
+              '—'
+            )}
+          </Field>
+          <Field label="GMB Link">
+            {lead?.gmbLink?.trim() ? (
+              <a
+                href={lead.gmbLink}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[#F25E26] hover:underline"
+              >
+                {lead.gmbLink}
+              </a>
+            ) : (
+              '—'
+            )}
+          </Field>
           <div className="md:col-span-2 lg:col-span-3">
             <p className={labelClass}>Social Links</p>
             {readOnly ? (
@@ -645,43 +406,12 @@ export default function ClientContextRecord({
               </>
             )}
           </div>
-          {readOnly ? (
-            <>
-              <Field label="Service Areas">
-                {displayOrDash(lead?.serviceAreas)}
-              </Field>
-              <Field label="Services Offered">
-                {displayOrDash(buildServicesOfferedSummary(lead))}
-              </Field>
-            </>
-          ) : (
-            <>
-              <EditableField
-                label="Service Areas"
-                value={contextDraft.serviceAreas}
-                onChange={(v) => setContextField('serviceAreas', v)}
-              />
-              <div>
-                <p className={labelClass}>
-                  Services Offered <span className="text-[#F25E26]">*</span>
-                </p>
-                <input
-                  type="text"
-                  value={contextDraft.servicesOffered}
-                  onChange={(e) =>
-                    setContextField('servicesOffered', e.target.value)
-                  }
-                  className={inputClass}
-                />
-                <p className="mt-1 text-[11px] text-zinc-500">
-                  Combined with upsells:{' '}
-                  <span className="text-zinc-300">
-                    {displayOrDash(buildServicesOfferedSummary(lead))}
-                  </span>
-                </p>
-              </div>
-            </>
-          )}
+          <Field label="Service Areas">
+            {displayOrDash(lead?.serviceAreas)}
+          </Field>
+          <Field label="Services Offered">
+            {displayOrDash(lead?.servicesOffered)}
+          </Field>
           {lead?.contractEnabled && Number(lead?.contractMonths) > 0 ? (
             <Field label="Contract">
               {`Active Contract · ${Math.floor(Number(lead.contractMonths))} Month${
@@ -940,49 +670,12 @@ export default function ClientContextRecord({
       <div className="mt-6 space-y-3 border-t border-zinc-800/80 pt-5">
         <p className={sectionTitleClass}>Notes</p>
         <div className="grid gap-3">
-          {readOnly ? (
-            <Field label="Notes">{displayOrDash(lead?.notes)}</Field>
-          ) : (
-            <EditableField
-              label="Notes"
-              textarea
-              rows={3}
-              value={contextDraft.notes}
-              onChange={(v) => setContextField('notes', v)}
-            />
-          )}
+          <Field label="Notes">{displayOrDash(lead?.notes)}</Field>
           <Field label="Handover CST Notes">
             {displayOrDash(handoverNotes)}
           </Field>
         </div>
       </div>
-
-      {!readOnly ? (
-        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-zinc-800/80 pt-5">
-          <button
-            type="button"
-            disabled={contextMutation.isPending}
-            onClick={saveClientContext}
-            className="rounded-xl bg-[#F25E26] px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#F25E26]/25 transition hover:bg-[#ff6a36] disabled:opacity-60"
-          >
-            {contextMutation.isPending ? 'Saving…' : 'Save Client Context'}
-          </button>
-          {contextErr ? (
-            <p className="text-sm text-red-400" role="alert">
-              {contextErr}
-            </p>
-          ) : null}
-          {contextMsg ? (
-            <p className="text-sm text-emerald-400" role="status">
-              {contextMsg}
-            </p>
-          ) : null}
-          <p className="w-full text-xs text-zinc-500">
-            Saves Business &amp; Contact, Social Links, and Notes together.
-            Payment Received and Document Sign still save on their own.
-          </p>
-        </div>
-      ) : null}
     </div>
   );
 }
