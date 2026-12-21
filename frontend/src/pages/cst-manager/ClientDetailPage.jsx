@@ -9,6 +9,7 @@ import CstClientComments from '../../components/cst-manager/CstClientComments.js
 import CstRetentionPanel from '../../components/cst-manager/CstRetentionPanel.jsx';
 import SaTechOversightPanel from '../../components/cst-manager/SaTechOversightPanel.jsx';
 import LivePortfolioSection, {
+  mapCitationPagesKeywordsFromLead,
   mapGbpKeywordsFromLead,
   mapKeywordsFromLead,
 } from '../../components/portfolio/LivePortfolioSection.jsx';
@@ -116,6 +117,7 @@ export default function ClientDetailPage() {
   );
   const [keywords, setKeywords] = useState([]);
   const [gbpKeywords, setGbpKeywords] = useState([]);
+  const [citationPagesKeywords, setCitationPagesKeywords] = useState([]);
 
   useEffect(() => {
     setDetailTab(resolveDetailTab(searchParams.get('tab')));
@@ -149,6 +151,7 @@ export default function ClientDetailPage() {
       const row = await getLeadById(id);
       setKeywords(mapKeywordsFromLead(row));
       setGbpKeywords(mapGbpKeywordsFromLead(row));
+      setCitationPagesKeywords(mapCitationPagesKeywordsFromLead(row));
       return row;
     },
     enabled: Boolean(id),
@@ -162,6 +165,7 @@ export default function ClientDetailPage() {
     queryClient.setQueryData(['lead', id], updated);
     setKeywords(mapKeywordsFromLead(updated));
     setGbpKeywords(mapGbpKeywordsFromLead(updated));
+    setCitationPagesKeywords(mapCitationPagesKeywordsFromLead(updated));
     queryClient.setQueryData(['handoverQueue'], (old) => {
       if (!Array.isArray(old)) return old;
       return old.map((row) =>
@@ -413,6 +417,8 @@ export default function ClientDetailPage() {
                   setKeywords={setKeywords}
                   gbpKeywords={gbpKeywords}
                   setGbpKeywords={setGbpKeywords}
+                  citationPagesKeywords={citationPagesKeywords}
+                  setCitationPagesKeywords={setCitationPagesKeywords}
                   reports={
                     Array.isArray(lead.handover?.monthlyReports)
                       ? lead.handover.monthlyReports

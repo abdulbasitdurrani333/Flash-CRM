@@ -96,11 +96,17 @@ function KeywordsBlock({
   const payloadKeys =
     kind === 'gbp'
       ? { list: 'gbpKeywords', remove: 'removeGbpKeywordIds', readKey: 'gbpKeywords' }
-      : {
-          list: 'portfolioKeywords',
-          remove: 'removeKeywordIds',
-          readKey: 'portfolioKeywords',
-        };
+      : kind === 'citation'
+        ? {
+            list: 'citationPagesKeywords',
+            remove: 'removeCitationPagesKeywordIds',
+            readKey: 'citationPagesKeywords',
+          }
+        : {
+            list: 'portfolioKeywords',
+            remove: 'removeKeywordIds',
+            readKey: 'portfolioKeywords',
+          };
 
   const persist = async (nextKeywords, { removeIds } = {}) => {
     if (!isTech || editsBlocked) return;
@@ -122,7 +128,9 @@ function KeywordsBlock({
       setMessage(
         kind === 'gbp'
           ? 'GBP SEO keywords updated.'
-          : 'Website SEO keywords updated.'
+          : kind === 'citation'
+            ? 'Citation Pages SEO keywords updated.'
+            : 'Website SEO keywords updated.'
       );
     } catch (err) {
       setError(
@@ -159,7 +167,9 @@ function KeywordsBlock({
       next = [
         ...keywords,
         {
-          keywordId: newId(kind === 'gbp' ? 'gbp' : 'kw'),
+          keywordId: newId(
+            kind === 'gbp' ? 'gbp' : kind === 'citation' ? 'cit' : 'kw'
+          ),
           text,
           position: positionDraft.trim() || null,
           note: noteDraft.trim() || null,
@@ -618,6 +628,7 @@ function MonthlyReportsBlock({
 const TABS = [
   { id: 'website-seo', label: 'Website SEO Keywords' },
   { id: 'gbp-seo', label: 'Google Business Profile SEO Keywords' },
+  { id: 'citation-seo', label: 'Citation Pages SEO Keywords' },
   { id: 'monthly-reports', label: 'Monthly Reports (PDF)' },
 ];
 
@@ -633,6 +644,8 @@ export default function LivePortfolioSection({
   setKeywords,
   gbpKeywords: gbpKeywordsProp,
   setGbpKeywords,
+  citationPagesKeywords: citationPagesKeywordsProp,
+  setCitationPagesKeywords,
   reports = [],
   keywordsRankedConfirmation = null,
   showConfirmKeywordsRanked = false,
@@ -643,6 +656,9 @@ export default function LivePortfolioSection({
   const isTech = mode === 'tech';
   const keywords = Array.isArray(keywordsProp) ? keywordsProp : [];
   const gbpKeywords = Array.isArray(gbpKeywordsProp) ? gbpKeywordsProp : [];
+  const citationPagesKeywords = Array.isArray(citationPagesKeywordsProp)
+    ? citationPagesKeywordsProp
+    : [];
   const reportRows = Array.isArray(reports) ? reports : [];
 
   const [activeTab, setActiveTab] = useState('website-seo');
@@ -656,15 +672,25 @@ export default function LivePortfolioSection({
   const waitingNote =
     lockedReason || 'Waiting for Developer to push to Ongoing (SEO)';
 
-  // GBP keywords don't need a parent setter wired by every caller — fall
-  // back to a local setter so the component works even when a page hasn't
-  // threaded state through yet.
+  // GBP + Citation keywords fall back to local state if a parent hasn't
+  // threaded a setter through — the component still works end-to-end.
   const [internalGbp, setInternalGbp] = useState(gbpKeywords);
   const effectiveGbp = Array.isArray(gbpKeywordsProp)
     ? gbpKeywords
     : internalGbp;
   const effectiveSetGbp =
     typeof setGbpKeywords === 'function' ? setGbpKeywords : setInternalGbp;
+
+  const [internalCitation, setInternalCitation] = useState(
+    citationPagesKeywords
+  );
+  const effectiveCitation = Array.isArray(citationPagesKeywordsProp)
+    ? citationPagesKeywords
+    : internalCitation;
+  const effectiveSetCitation =
+    typeof setCitationPagesKeywords === 'function'
+      ? setCitationPagesKeywords
+      : setInternalCitation;
 
   const onConfirmKeywordsRanked = async () => {
     if (!leadId || confirmBusy || editsBlocked) return;
@@ -821,6 +847,29 @@ export default function LivePortfolioSection({
         />
       ) : null}
 
+      {activeTab === 'citation-seo' ? (
+        <KeywordsBlock
+          kind="citation"
+          title="Citation Pages SEO Keywords"
+          hint={{
+            tech: 'Add, edit, and rank Citation Pages keywords. Same permissions as Website SEO Keywords.',
+            view: 'View-only ranking table for Citation Pages keywords — managed by Tech.',
+          }}
+          isTech={isTech}
+          keywords={effectiveCitation}
+          setKeywords={effectiveSetCitation}
+          busy={busy}
+          setBusy={setBusy}
+          editsBlocked={editsBlocked}
+          waitingNote={waitingNote}
+          setError={setError}
+          setMessage={setMessage}
+          leadId={leadId}
+          onLeadUpdated={onLeadUpdated}
+          showConfirmKeywordsRanked={false}
+        />
+      ) : null}
+
       {activeTab === 'monthly-reports' ? (
         <MonthlyReportsBlock
           isTech={isTech}
@@ -844,3 +893,6 @@ export const mapKeywordsFromLead = (lead) =>
 
 export const mapGbpKeywordsFromLead = (lead) =>
   mapKeywordsList(lead?.handover?.gbpKeywords);
+
+export const mapCitationPagesKeywordsFromLead = (lead) =>
+  mapKeywordsList(lead?.handover?.citationPagesKeywords);

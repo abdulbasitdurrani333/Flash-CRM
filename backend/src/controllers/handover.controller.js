@@ -981,6 +981,7 @@ export const saveClientPortfolio = asyncHandler(async (req, res) => {
     upsellLedger,
     portfolioKeywords,
     gbpKeywords,
+    citationPagesKeywords,
     changeRequests,
     profileContext,
   } = req.body || {};
@@ -1079,6 +1080,10 @@ export const saveClientPortfolio = asyncHandler(async (req, res) => {
   }
   if (Array.isArray(gbpKeywords)) {
     $set['handover.gbpKeywords'] = normalizeKeywords(gbpKeywords);
+  }
+  if (Array.isArray(citationPagesKeywords)) {
+    $set['handover.citationPagesKeywords'] =
+      normalizeKeywords(citationPagesKeywords);
   }
 
   // Section F — Change request log
@@ -2748,6 +2753,8 @@ export const saveLivePortfolio = asyncHandler(async (req, res) => {
     removeKeywordIds,
     gbpKeywords,
     removeGbpKeywordIds,
+    citationPagesKeywords,
+    removeCitationPagesKeywordIds,
   } = req.body || {};
 
   const lead = await Lead.findOne({
@@ -2775,9 +2782,15 @@ export const saveLivePortfolio = asyncHandler(async (req, res) => {
     Array.isArray(portfolioKeywords) || Array.isArray(removeKeywordIds);
   const hasGbpKeywordOps =
     Array.isArray(gbpKeywords) || Array.isArray(removeGbpKeywordIds);
+  const hasCitationKeywordOps =
+    Array.isArray(citationPagesKeywords) ||
+    Array.isArray(removeCitationPagesKeywordIds);
 
   // Tech specialists: only SEO Expert workspace (incl. Interns under SEO mentors).
-  if (isAssignedTech && (hasKeywordOps || hasGbpKeywordOps)) {
+  if (
+    isAssignedTech &&
+    (hasKeywordOps || hasGbpKeywordOps || hasCitationKeywordOps)
+  ) {
     let actor = req.user;
     if (req.user.jd === 'Intern') {
       actor = await User.findById(req.user._id)
@@ -2927,6 +2940,70 @@ export const saveLivePortfolio = asyncHandler(async (req, res) => {
     }
   }
 
+  // Citation Pages SEO Keywords — same merge + permission rules.
+  if (hasCitationKeywordOps) {
+    const prev = Array.isArray(lead.handover.citationPagesKeywords)
+      ? lead.handover.citationPagesKeywords
+      : [];
+    const merged = new Map(
+      prev.map((row) => [String(row.keywordId), row.toObject?.() || { ...row }])
+    );
+
+    const removeSet = new Set(
+      (Array.isArray(removeCitationPagesKeywordIds)
+        ? removeCitationPagesKeywordIds
+        : [])
+        .map((id) => String(id || '').trim())
+        .filter(Boolean)
+    );
+    for (const id of removeSet) {
+      merged.delete(id);
+    }
+
+    const actorName = req.user.fullName || req.user.username || 'Tech';
+    if (Array.isArray(citationPagesKeywords)) {
+      for (const row of normalizeKeywords(citationPagesKeywords)) {
+        const id = String(row.keywordId);
+        const prior = merged.get(id);
+        const changed =
+          !prior ||
+          String(prior.text || '') !== String(row.text || '') ||
+          String(prior.position || '') !== String(row.position || '') ||
+          String(prior.note || '') !== String(row.note || '');
+        if (changed && (isAssignedTech || isTechHead)) {
+          merged.set(id, {
+            ...row,
+            updatedBy: req.user._id,
+            updatedByName: actorName,
+            at: new Date(),
+          });
+        } else {
+          merged.set(id, {
+            ...row,
+            updatedBy: row.updatedBy || prior?.updatedBy || null,
+            updatedByName: row.updatedByName || prior?.updatedByName || null,
+            at: row.at || prior?.at || new Date(),
+          });
+        }
+      }
+    }
+
+    lead.handover.citationPagesKeywords = [...merged.values()];
+
+    if (isAssignedTech) {
+      const actor = await User.findById(req.user._id).select(
+        'fullName username role jd assignedMentorId'
+      );
+      await appendInternActivityIfNeeded({
+        lead,
+        actor: actor || req.user,
+        type: 'keyword',
+        summary: `Updated Citation Pages keywords (${merged.size})`,
+        User,
+      });
+    }
+  }
+
   if (Array.isArray(changeRequests)) {
     // Upsert change requests by requestId; keep peers' rows unless omitted intentionally
     // (CST/Tech log UI owns the full list for this client).
@@ -2936,7 +3013,12 @@ export const saveLivePortfolio = asyncHandler(async (req, res) => {
     );
   }
 
-  if (!hasKeywordOps && !hasGbpKeywordOps && !Array.isArray(changeRequests)) {
+  if (
+    !hasKeywordOps &&
+    !hasGbpKeywordOps &&
+    !hasCitationKeywordOps &&
+    !Array.isArray(changeRequests)
+  ) {
     throw new ApiError(400, 'No live portfolio fields provided');
   }
 
@@ -3698,7 +3780,7 @@ export const assignHandover = asyncHandler(async (req, res) => {
 });
 
 const MY_PROJECTS_SELECT =
-  'businessName serviceAreas clientServices websiteLink servicesOffered servicesOfferedActive servicesOfferedStatus servicesOfferedStatusUpdatedAt socialLinks gmbLink handover.onboardingNotes handover.cstStatus handover.techStatus handover.clientOpsStatus handover.clientStatus handover.isPriority handover.priorityAssignedAt handover.developedWebsiteUrl handover.gmbOpsStatus handover.websiteSeoOpsStatus handover.projectNumber handover.assignedAt handover.completedAt handover.assignedTechId handover.assignedTechIds handover.upsellLedger handover.upscale handover.upscaleNotes handover.comments handover.portfolioKeywords handover.gbpKeywords handover.monthlyReports handover.techTaskNotes handover.creativeRequests handover.internTasks handover.keywordsRankedConfirmation handover.developerHandoffs createdAt updatedAt';
+  'businessName serviceAreas clientServices websiteLink servicesOffered servicesOfferedActive servicesOfferedStatus servicesOfferedStatusUpdatedAt socialLinks gmbLink handover.onboardingNotes handover.cstStatus handover.techStatus handover.clientOpsStatus handover.clientStatus handover.isPriority handover.priorityAssignedAt handover.developedWebsiteUrl handover.gmbOpsStatus handover.websiteSeoOpsStatus handover.projectNumber handover.assignedAt handover.completedAt handover.assignedTechId handover.assignedTechIds handover.upsellLedger handover.upscale handover.upscaleNotes handover.comments handover.portfolioKeywords handover.gbpKeywords handover.citationPagesKeywords handover.monthlyReports handover.techTaskNotes handover.creativeRequests handover.internTasks handover.keywordsRankedConfirmation handover.developerHandoffs createdAt updatedAt';
 
 const normalizeDevelopedWebsiteUrl = (raw) => {
   const trimmed = String(raw || '').trim();

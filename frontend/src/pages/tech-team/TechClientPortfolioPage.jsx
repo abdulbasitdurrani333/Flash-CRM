@@ -5,6 +5,7 @@ import CstClientComments from '../../components/cst-manager/CstClientComments.js
 import ProductStatusPanel from '../../components/product-status/ProductStatusPanel.jsx';
 import OpsStatusBadges from '../../components/ops/OpsStatusBadges.jsx';
 import LivePortfolioSection, {
+  mapCitationPagesKeywordsFromLead,
   mapGbpKeywordsFromLead,
   mapKeywordsFromLead,
 } from '../../components/portfolio/LivePortfolioSection.jsx';
@@ -59,6 +60,7 @@ export default function TechClientPortfolioPage() {
   );
   const [keywords, setKeywords] = useState([]);
   const [gbpKeywords, setGbpKeywords] = useState([]);
+  const [citationPagesKeywords, setCitationPagesKeywords] = useState([]);
 
   const {
     data: lead,
@@ -82,6 +84,7 @@ export default function TechClientPortfolioPage() {
     if (!lead) return;
     setKeywords(mapKeywordsFromLead(lead));
     setGbpKeywords(mapGbpKeywordsFromLead(lead));
+    setCitationPagesKeywords(mapCitationPagesKeywordsFromLead(lead));
   }, [lead]);
 
   const selectDetailTab = (next) => {
@@ -107,6 +110,7 @@ export default function TechClientPortfolioPage() {
     if (updated) {
       setKeywords(mapKeywordsFromLead(updated));
       setGbpKeywords(mapGbpKeywordsFromLead(updated));
+      setCitationPagesKeywords(mapCitationPagesKeywordsFromLead(updated));
     }
   };
 
@@ -276,6 +280,8 @@ export default function TechClientPortfolioPage() {
                 setKeywords={setKeywords}
                 gbpKeywords={gbpKeywords}
                 setGbpKeywords={setGbpKeywords}
+                citationPagesKeywords={citationPagesKeywords}
+                setCitationPagesKeywords={setCitationPagesKeywords}
                 reports={
                   Array.isArray(lead.handover?.monthlyReports)
                     ? lead.handover.monthlyReports

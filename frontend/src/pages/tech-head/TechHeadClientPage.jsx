@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import CstClientComments from '../../components/cst-manager/CstClientComments.jsx';
 import ProductStatusPanel from '../../components/product-status/ProductStatusPanel.jsx';
 import LivePortfolioSection, {
+  mapCitationPagesKeywordsFromLead,
   mapGbpKeywordsFromLead,
   mapKeywordsFromLead,
 } from '../../components/portfolio/LivePortfolioSection.jsx';
@@ -28,6 +29,7 @@ export default function TechHeadClientPage() {
   const queryClient = useQueryClient();
   const [keywords, setKeywords] = useState([]);
   const [gbpKeywords, setGbpKeywords] = useState([]);
+  const [citationPagesKeywords, setCitationPagesKeywords] = useState([]);
   const tabParam = searchParams.get('tab');
   const detailTab =
     tabParam === 'comments'
@@ -54,6 +56,7 @@ export default function TechHeadClientPage() {
     if (!lead) return;
     setKeywords(mapKeywordsFromLead(lead));
     setGbpKeywords(mapGbpKeywordsFromLead(lead));
+    setCitationPagesKeywords(mapCitationPagesKeywordsFromLead(lead));
   }, [lead]);
 
   const selectTab = (next) => {
@@ -75,6 +78,7 @@ export default function TechHeadClientPage() {
       queryClient.setQueryData(['techHeadClient', id], updated);
       setKeywords(mapKeywordsFromLead(updated));
       setGbpKeywords(mapGbpKeywordsFromLead(updated));
+      setCitationPagesKeywords(mapCitationPagesKeywordsFromLead(updated));
     }
     queryClient.invalidateQueries({ queryKey: ['techHeadClient', id] });
     queryClient.invalidateQueries({ queryKey: ['commentNotifications'] });
@@ -202,6 +206,8 @@ export default function TechHeadClientPage() {
                   setKeywords={setKeywords}
                   gbpKeywords={gbpKeywords}
                   setGbpKeywords={setGbpKeywords}
+                  citationPagesKeywords={citationPagesKeywords}
+                  setCitationPagesKeywords={setCitationPagesKeywords}
                   reports={
                     Array.isArray(lead.handover?.monthlyReports)
                       ? lead.handover.monthlyReports

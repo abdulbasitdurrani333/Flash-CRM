@@ -795,6 +795,29 @@ const leadSchema = new mongoose.Schema(
           default: undefined,
         },
         /**
+         * Citation Pages SEO Keywords — identical shape and permission
+         * rules as portfolioKeywords (Website SEO Keywords). Stored in its
+         * own list so each category is editable and rankable independently.
+         */
+        citationPagesKeywords: {
+          type: [
+            {
+              keywordId: { type: String, required: true, trim: true },
+              text: { type: String, required: true, trim: true },
+              position: { type: String, default: null, trim: true },
+              note: { type: String, default: null, trim: true },
+              at: { type: Date, default: Date.now },
+              updatedBy: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'User',
+                default: null,
+              },
+              updatedByName: { type: String, default: null, trim: true },
+            },
+          ],
+          default: undefined,
+        },
+        /**
          * Monthly report PDFs (Section F) — Tech uploads; CST views/downloads.
          * File bytes live in MongoDB GridFS (`monthly_report_files`) via gridFsFileId.
          * Legacy rows may only have relativePath on ephemeral disk.
