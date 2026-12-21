@@ -26,7 +26,7 @@ const formatPkt = (value) => {
 };
 
 /**
- * Build the "Sold Ones" list — base services from close + every upsell ledger row.
+ * Build the "Sold Services" list — base services from close + every upsell ledger row.
  * Handover-upscale rows seeded via getUnifiedUpsellLedger are flagged source = 'handover'
  * and are read-only here (no active toggle until the CST saves them into the ledger).
  */
@@ -70,11 +70,11 @@ const buildSoldItems = (lead) => {
 };
 
 /**
- * Client Detail → Sold Ones tab.
+ * Client Detail → Sold Services tab.
  * Shows every service / product sold to this client (base services + each
  * upsell ledger row) with an Active / Not Active toggle per row.
  */
-export default function CstSoldOnesPanel({
+export default function CstSoldServicesPanel({
   lead,
   readOnly = false,
   onLeadUpdated,
@@ -110,7 +110,7 @@ export default function CstSoldOnesPanel({
     <div className="rounded-2xl border border-zinc-800/80 bg-[#111111] p-5 shadow-xl sm:p-6">
       <div>
         <h2 className="font-display text-lg font-semibold text-white">
-          Sold Ones
+          Sold Services
         </h2>
         <p className="mt-1 text-sm text-zinc-500">
           Everything sold to this client so far — base services and every

@@ -89,7 +89,7 @@ const leadSchema = new mongoose.Schema(
       trim: true,
     },
     /**
-     * "Sold Ones" active flag for the base services offered at close.
+     * "Sold Services" active flag for the base services offered at close.
      * CST can mark the base service still-active or no longer active.
      */
     servicesOfferedActive: {
@@ -687,7 +687,7 @@ const leadSchema = new mongoose.Schema(
                 default: undefined,
               },
               /**
-               * "Sold Ones" active flag — CST toggles whether this sold
+               * "Sold Services" active flag — CST toggles whether this sold
                * service is still active for the client.
                */
               active: {

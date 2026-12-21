@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import CstManagerShell from '../../components/cst-manager/CstManagerShell.jsx';
 import ClientContextRecord from '../../components/cst-manager/ClientContextRecord.jsx';
 import CstUpsellPanel from '../../components/cst-manager/CstUpsellPanel.jsx';
-import CstSoldOnesPanel from '../../components/cst-manager/CstSoldOnesPanel.jsx';
+import CstSoldServicesPanel from '../../components/cst-manager/CstSoldServicesPanel.jsx';
 import CstClientComments from '../../components/cst-manager/CstClientComments.jsx';
 import CstRetentionPanel from '../../components/cst-manager/CstRetentionPanel.jsx';
 import SaTechOversightPanel from '../../components/cst-manager/SaTechOversightPanel.jsx';
@@ -27,7 +27,7 @@ import {
 const BASE_DETAIL_TABS = [
   { id: 'context', label: 'Client Context' },
   { id: 'upsell', label: 'Upsell' },
-  { id: 'sold-ones', label: 'Sold Ones' },
+  { id: 'sold-services', label: 'Sold Services' },
   { id: 'retention', label: 'Retention' },
   { id: 'comments', label: 'Comments' },
   { id: 'work', label: 'Work & Reports' },
@@ -372,8 +372,8 @@ export default function ClientDetailPage() {
                 />
               ) : null}
 
-              {detailTab === 'sold-ones' ? (
-                <CstSoldOnesPanel
+              {detailTab === 'sold-services' ? (
+                <CstSoldServicesPanel
                   lead={lead}
                   readOnly={readOnly}
                   onLeadUpdated={syncLeadCaches}

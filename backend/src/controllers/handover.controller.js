@@ -1897,7 +1897,7 @@ export const addClientUpsell = asyncHandler(async (req, res) => {
 });
 
 /**
- * CST — toggle the "Sold Ones" active flag on a single sold service.
+ * CST — toggle the "Sold Services" active flag on a single sold service.
  * entryId "base" updates the lead's servicesOffered active flag,
  * any other entryId updates a row in handover.upsellLedger.
  */
