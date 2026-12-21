@@ -945,7 +945,15 @@ const normalizeUpsellRow = (row, index) => {
     createdAt,
     paidAt,
     paymentEvents,
-    active: row.active === false ? false : true,
+    active: row.active === false || row.status === 'inactive' ? false : true,
+    status:
+      row.status === 'inactive' || row.active === false
+        ? 'inactive'
+        : 'active',
+    statusUpdatedAt: row.statusUpdatedAt
+      ? new Date(row.statusUpdatedAt)
+      : null,
+    statusUpdatedBy: row.statusUpdatedBy || null,
   };
 };
 
@@ -1898,8 +1906,16 @@ export const addClientUpsell = asyncHandler(async (req, res) => {
 
 /**
  * CST — toggle the "Sold Services" active flag on a single sold service.
- * entryId "base" updates the lead's servicesOffered active flag,
- * any other entryId updates a row in handover.upsellLedger.
+ *
+ * Source of truth: writes `status` ('active'|'inactive') + `statusUpdatedAt`
+ * + `statusUpdatedBy` on either the lead (entryId "base") or a row in
+ * `handover.upsellLedger`. `active` boolean is kept in sync for callers that
+ * still read it. Side effects:
+ *   • Appends a system audit comment to `handover.comments` (who / when).
+ *   • Reflects the inactive state cleanly in the Operational Status Tracker
+ *     (base service → clientOpsStatus = 'Paused' when going inactive).
+ *   • Emits socket events + unread-badge signals for Tech Head and every
+ *     assigned Tech specialist so they see it live on Assigned Projects.
  */
 export const setClientSoldServiceActive = asyncHandler(async (req, res) => {
   const { entryId } = req.params;
@@ -1913,6 +1929,7 @@ export const setClientSoldServiceActive = asyncHandler(async (req, res) => {
   if (active === null) {
     throw new ApiError(400, 'active must be true or false');
   }
+  const status = active ? 'active' : 'inactive';
 
   const lead = await Lead.findOne({
     _id: req.params.id,
@@ -1923,8 +1940,29 @@ export const setClientSoldServiceActive = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Client not found in CST handover pipeline');
   }
 
+  const now = new Date();
+  const actorId = req.user._id;
+  let serviceLabel = '';
+  let previousStatus = 'active';
+
   if (String(entryId) === 'base') {
+    previousStatus =
+      lead.servicesOfferedStatus ||
+      (lead.servicesOfferedActive === false ? 'inactive' : 'active');
+    serviceLabel = String(lead.servicesOffered || 'Base service').trim();
     lead.servicesOfferedActive = active;
+    lead.servicesOfferedStatus = status;
+    lead.servicesOfferedStatusUpdatedAt = now;
+    lead.servicesOfferedStatusUpdatedBy = actorId;
+
+    // Reflect inactive state in the Ops Status Tracker (base service drives
+    // the client-level Running/Paused badge). We only auto-pause; a CST
+    // flip back to active leaves the tracker alone so Tech Head can resume
+    // explicitly from their side.
+    if (!active) {
+      if (!lead.handover) lead.handover = {};
+      lead.handover.clientOpsStatus = 'Paused';
+    }
   } else {
     const rows = Array.isArray(lead.handover?.upsellLedger)
       ? lead.handover.upsellLedger
@@ -1933,11 +1971,108 @@ export const setClientSoldServiceActive = asyncHandler(async (req, res) => {
     if (!row) {
       throw new ApiError(404, 'Sold service not found');
     }
+    previousStatus =
+      row.status || (row.active === false ? 'inactive' : 'active');
+    serviceLabel = String(
+      row.title ||
+        (row.service === 'other' ? row.serviceOther : row.service) ||
+        'Upsell service'
+    ).trim();
     row.active = active;
+    row.status = status;
+    row.statusUpdatedAt = now;
+    row.statusUpdatedBy = actorId;
     lead.markModified('handover.upsellLedger');
   }
 
+  // No-op guard: don't log / notify when status is unchanged.
+  const changed = previousStatus !== status;
+
+  const authorName =
+    req.user.fullName || req.user.username || 'CST Manager';
+  const auditBody = `System: ${authorName} marked “${serviceLabel}” as ${
+    active ? 'Active' : 'Inactive'
+  } on Sold Services.`;
+
+  let auditCommentId = null;
+  if (changed) {
+    if (!lead.handover) lead.handover = {};
+    if (!Array.isArray(lead.handover.comments)) {
+      lead.handover.comments = [];
+    }
+    auditCommentId = randomUUID();
+    lead.handover.comments.push({
+      commentId: auditCommentId,
+      body: auditBody,
+      visibility: 'both',
+      mentions: [],
+      attachments: [],
+      createdAt: now,
+      createdBy: actorId,
+    });
+
+    // Author has read through their own audit entry.
+    if (!Array.isArray(lead.handover.commentReads)) {
+      lead.handover.commentReads = [];
+    }
+    const idx = lead.handover.commentReads.findIndex(
+      (r) => String(r.userId) === String(actorId)
+    );
+    if (idx >= 0) {
+      lead.handover.commentReads[idx].lastReadAt = now;
+    } else {
+      lead.handover.commentReads.push({ userId: actorId, lastReadAt: now });
+    }
+  }
+
   await lead.save();
+
+  if (changed) {
+    const recipientIds = new Set();
+    const [techHeads] = await Promise.all([
+      User.find({ role: 'tech_head', status: 'approved' }).select('_id'),
+    ]);
+    for (const u of techHeads) {
+      if (String(u._id) !== String(actorId)) {
+        recipientIds.add(String(u._id));
+      }
+    }
+    const assignedIds = getAssignedTechIdList(lead);
+    for (const techId of assignedIds) {
+      if (techId !== String(actorId)) {
+        recipientIds.add(techId);
+      }
+    }
+
+    const payload = {
+      leadId: String(lead._id),
+      businessName: lead.businessName || 'Client',
+      entryId: String(entryId),
+      serviceLabel,
+      status,
+      authorName,
+      at: now,
+      // Direct link target for Tech Head / specialists.
+      clientPath: `/dashboard/tech-head/client/${lead._id}?tab=context`,
+      commentId: auditCommentId,
+    };
+
+    for (const uid of recipientIds) {
+      emitToUser(uid, 'client:service-status', payload);
+      // Reuse the existing comment-unread stream so the bell badge lights up.
+      emitToUser(uid, 'client:comment-new', {
+        leadId: payload.leadId,
+        commentId: auditCommentId,
+        businessName: payload.businessName,
+        authorName,
+        authorRole: 'cst_manager',
+        bodyPreview: auditBody.slice(0, 140),
+        at: now,
+        isMention: false,
+      });
+    }
+  }
+
   const updated = await populateCstLead(Lead.findById(lead._id));
   res
     .status(200)

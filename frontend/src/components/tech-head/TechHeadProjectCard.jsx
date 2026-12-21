@@ -22,6 +22,44 @@ const CREATIVE_DEPT_LABEL = {
   'Social Media Manager': 'Social Media',
 };
 
+const UPSELL_SERVICE_LABEL = {
+  seo: 'SEO',
+  web: 'Web',
+  citation_pages: 'Citation Pages',
+  other: 'Other',
+};
+
+/**
+ * Sold Services for Tech Head card — base services + every ledger row
+ * with a single `status` ('active'|'inactive') from Sold Services toggles.
+ * Handover-seeded upscale rows that never made it into the ledger are
+ * read as active by default (CST has yet to toggle them).
+ */
+const collectSoldServices = (lead) => {
+  const items = [];
+  const base = String(lead?.servicesOffered || '').trim();
+  if (base) {
+    const baseStatus =
+      lead?.servicesOfferedStatus ||
+      (lead?.servicesOfferedActive === false ? 'inactive' : 'active');
+    items.push({ key: 'base', label: base, status: baseStatus });
+  }
+  const rows = Array.isArray(lead?.handover?.upsellLedger)
+    ? lead.handover.upsellLedger
+    : [];
+  for (const row of rows) {
+    const label =
+      row?.title ||
+      UPSELL_SERVICE_LABEL[row?.service] ||
+      (row?.service === 'other' ? row?.serviceOther : '') ||
+      'Upsell';
+    const status =
+      row?.status || (row?.active === false ? 'inactive' : 'active');
+    items.push({ key: String(row.entryId || label), label, status });
+  }
+  return items;
+};
+
 const CREATIVE_STATUS_RANK = {
   Pending: 0,
   'In Progress': 1,
@@ -97,11 +135,11 @@ export default function TechHeadProjectCard({
       ? [lead.handover.assignedTechId]
       : [];
 
-  const upsellLabels = (lead.upsells || [])
-    .map((u) => u.title || u.serviceOther || u.service)
-    .filter(Boolean);
-
   const creativeBadges = summarizeCreativeBadges(lead);
+  const soldServices = collectSoldServices(lead);
+  const hasInactiveSoldService = soldServices.some(
+    (s) => s.status === 'inactive'
+  );
 
   return (
     <li className="rounded-xl border border-zinc-800/60 bg-zinc-900/40 p-5">
@@ -179,18 +217,39 @@ export default function TechHeadProjectCard({
               </dt>
               <dd className="text-zinc-300">{lead.clientServices || '—'}</dd>
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <dt className="text-[11px] uppercase text-zinc-500">
-                Services Offered
+                Sold Services
               </dt>
-              <dd className="text-zinc-300">{lead.servicesOffered || '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-[11px] uppercase text-zinc-500">
-                Upsell Services
-              </dt>
-              <dd className="text-zinc-300">
-                {upsellLabels.length ? upsellLabels.join(', ') : '—'}
+              <dd className="mt-1 flex flex-wrap gap-1.5">
+                {soldServices.length === 0 ? (
+                  <span className="text-zinc-500">—</span>
+                ) : (
+                  soldServices.map((item) => {
+                    const inactive = item.status === 'inactive';
+                    return (
+                      <span
+                        key={item.key}
+                        title={`${item.label}: ${
+                          inactive ? 'Inactive' : 'Active'
+                        }`}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                          inactive
+                            ? 'border-zinc-600 bg-zinc-800/50 text-zinc-400 line-through decoration-zinc-600'
+                            : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            inactive ? 'bg-zinc-500' : 'bg-emerald-400'
+                          }`}
+                          aria-hidden
+                        />
+                        {item.label}
+                      </span>
+                    );
+                  })
+                )}
               </dd>
             </div>
             <div>
@@ -232,6 +291,7 @@ export default function TechHeadProjectCard({
         <div className="mt-4 border-t border-zinc-800 pt-4">
           <OpsStatusEditor
             leadId={lead._id}
+            lead={lead}
             handover={lead.handover}
             onUpdated={onOpsUpdated}
           />

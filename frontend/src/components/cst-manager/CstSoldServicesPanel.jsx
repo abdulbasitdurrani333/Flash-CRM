@@ -30,10 +30,20 @@ const formatPkt = (value) => {
  * Handover-upscale rows seeded via getUnifiedUpsellLedger are flagged source = 'handover'
  * and are read-only here (no active toggle until the CST saves them into the ledger).
  */
+const resolveStatus = (statusRaw, activeRaw) => {
+  if (statusRaw === 'inactive') return 'inactive';
+  if (statusRaw === 'active') return 'active';
+  return activeRaw === false ? 'inactive' : 'active';
+};
+
 const buildSoldItems = (lead) => {
   const items = [];
   const baseTitle = String(lead?.servicesOffered || '').trim();
   if (baseTitle) {
+    const status = resolveStatus(
+      lead?.servicesOfferedStatus,
+      lead?.servicesOfferedActive
+    );
     items.push({
       entryId: 'base',
       title: baseTitle,
@@ -41,7 +51,9 @@ const buildSoldItems = (lead) => {
       totalAmount: Number(lead?.paymentOffered ?? lead?.salesAmount) || 0,
       paidAmount: Number(lead?.paymentReceived) || 0,
       createdAt: lead?.closedAt || null,
-      active: lead?.servicesOfferedActive !== false,
+      status,
+      active: status === 'active',
+      updatedAt: lead?.servicesOfferedStatusUpdatedAt || null,
       canToggle: true,
     });
   }
@@ -53,6 +65,7 @@ const buildSoldItems = (lead) => {
       SERVICE_LABELS[row.service] ||
       (row.service === 'other' ? row.serviceOther : '') ||
       'Upsell';
+    const status = resolveStatus(row.status, row.active);
     items.push({
       entryId: row.entryId,
       title: label,
@@ -61,7 +74,9 @@ const buildSoldItems = (lead) => {
       totalAmount: Number(row.totalAmount) || 0,
       paidAmount: Number(row.paidAmount) || 0,
       createdAt: row.createdAt || null,
-      active: row.active !== false,
+      status,
+      active: status === 'active',
+      updatedAt: row.statusUpdatedAt || null,
       canToggle: row.source !== 'handover',
     });
   }

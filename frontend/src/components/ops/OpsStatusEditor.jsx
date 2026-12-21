@@ -12,10 +12,20 @@ const selectClass =
   'w-full rounded-lg border border-zinc-700 bg-zinc-950/60 px-3 py-2 text-sm text-white outline-none focus:border-[#F25E26]/50 focus:ring-2 focus:ring-[#F25E26]/20';
 
 /**
+ * Base service inactive → the Operational Status Tracker reads the client
+ * as paused. The backend already flips `clientOpsStatus` to 'Paused' on
+ * toggle, but we also surface a dedicated inactive hint here so Tech Head
+ * sees the reason and does not need to edit the tracker manually.
+ */
+const isBaseServiceInactive = (lead) =>
+  lead?.servicesOfferedStatus === 'inactive' ||
+  lead?.servicesOfferedActive === false;
+
+/**
  * Tech Head editable Client Ops / GMB / Website SEO operational statuses.
  * (Client Status Active/Expired removed — CST Non-Active owns lifecycle.)
  */
-export default function OpsStatusEditor({ leadId, handover, onUpdated }) {
+export default function OpsStatusEditor({ leadId, handover, lead, onUpdated }) {
   const queryClient = useQueryClient();
   const [clientOpsStatus, setClientOpsStatus] = useState(
     () => resolveClientOpsStatus(handover) || 'Running'
@@ -83,6 +93,15 @@ export default function OpsStatusEditor({ leadId, handover, onUpdated }) {
             Editable by Tech Head · specialists see these live as read-only
             badges
           </p>
+          {isBaseServiceInactive(lead) ? (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-zinc-600 bg-zinc-800/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-300">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-zinc-400"
+                aria-hidden
+              />
+              Base service marked Inactive by CST — tracker auto-paused
+            </p>
+          ) : null}
         </div>
         <button
           type="submit"

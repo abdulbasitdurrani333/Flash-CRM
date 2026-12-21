@@ -91,10 +91,26 @@ const leadSchema = new mongoose.Schema(
     /**
      * "Sold Services" active flag for the base services offered at close.
      * CST can mark the base service still-active or no longer active.
+     * Kept in sync with `servicesOfferedStatus` for backwards compatibility.
      */
     servicesOfferedActive: {
       type: Boolean,
       default: true,
+    },
+    /** Canonical service status for the base services. Source of truth. */
+    servicesOfferedStatus: {
+      type: String,
+      enum: ['active', 'inactive'],
+      default: 'active',
+    },
+    servicesOfferedStatusUpdatedAt: {
+      type: Date,
+      default: null,
+    },
+    servicesOfferedStatusUpdatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
     },
     /**
      * Multi-month contract on the base deal.
@@ -688,11 +704,27 @@ const leadSchema = new mongoose.Schema(
               },
               /**
                * "Sold Services" active flag — CST toggles whether this sold
-               * service is still active for the client.
+               * service is still active for the client. Kept in sync with
+               * `status` for backwards compatibility with earlier rows.
                */
               active: {
                 type: Boolean,
                 default: true,
+              },
+              /** Canonical status — source of truth for Sold Services + Tech Head. */
+              status: {
+                type: String,
+                enum: ['active', 'inactive'],
+                default: 'active',
+              },
+              statusUpdatedAt: {
+                type: Date,
+                default: null,
+              },
+              statusUpdatedBy: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'User',
+                default: null,
               },
             },
           ],
